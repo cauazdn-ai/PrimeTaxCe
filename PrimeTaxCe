@@ -1,0 +1,228 @@
+// ===============================
+// PRIMETAX C.E - PWA PROFISSIONAL
+// ===============================
+
+import React, { useEffect, useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { motion } from "framer-motion";
+
+export default function App() {
+  const [produtos, setProdutos] = useState([]);
+  const [margem, setMargem] = useState(40);
+
+  const [form, setForm] = useState({
+    nome: "",
+    custo: "",
+    cfop: "",
+    ncm: "",
+    tributacao: "Normal",
+    tipoVenda: "Unidade",
+    unidadesCaixa: "1",
+  });
+
+  // =============================
+  // BANCO LOCAL OFFLINE
+  // =============================
+  useEffect(() => {
+    const dadosSalvos = localStorage.getItem("primetax_produtos");
+    if (dadosSalvos) {
+      setProdutos(JSON.parse(dadosSalvos));
+    }
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem("primetax_produtos", JSON.stringify(produtos));
+  }, [produtos]);
+
+  const adicionarProduto = () => {
+    if (!form.nome || !form.custo) {
+      alert("Preencha Nome e Custo.");
+      return;
+    }
+
+    const custoNumerico = parseFloat(form.custo);
+    const unidades = parseInt(form.unidadesCaixa);
+    const margemNumerica = Number(margem);
+
+    if (isNaN(custoNumerico) || custoNumerico <= 0) {
+      alert("Custo inválido.");
+      return;
+    }
+
+    if (form.tipoVenda === "Caixa" && unidades <= 0) {
+      alert("Unidades por caixa deve ser maior que 0");
+      return;
+    }
+
+    let custoFinal = custoNumerico;
+
+    if (form.tipoVenda === "Caixa") {
+      custoFinal = custoNumerico / unidades;
+    }
+
+    const precoComMargem = custoFinal * (1 + margemNumerica / 100);
+
+    const novoProduto = {
+      ...form,
+      custoUnitario: custoFinal.toFixed(2),
+      precoFinal: precoComMargem.toFixed(2),
+    };
+
+    setProdutos([...produtos, novoProduto]);
+
+    setForm({
+      nome: "",
+      custo: "",
+      cfop: "",
+      ncm: "",
+      tributacao: "Normal",
+      tipoVenda: "Unidade",
+      unidadesCaixa: "1",
+    });
+  };
+
+  const removerProduto = (index) => {
+    const novaLista = produtos.filter((_, i) => i !== index);
+    setProdutos(novaLista);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F3F4F6] p-6">
+      <motion.h1
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="text-3xl font-bold mb-6 text-[#1E3A8A]"
+      >
+        PrimeTax C.E
+      </motion.h1>
+
+      <Card className="mb-6 shadow-lg rounded-2xl bg-white">
+        <CardContent className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4">
+          <Input
+            type="number"
+            placeholder="Margem (%)"
+            value={margem}
+            onChange={(e) => setMargem(Number(e.target.value))}
+          />
+
+          <Button className="bg-[#1E3A8A] text-white hover:opacity-90">
+            Sistema Offline Ativo
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card className="mb-6 shadow-lg rounded-2xl bg-white">
+        <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
+          <Input
+            placeholder="Nome do Produto"
+            value={form.nome}
+            onChange={(e) => setForm({ ...form, nome: e.target.value })}
+          />
+
+          <Input
+            type="number"
+            placeholder="Custo Total"
+            value={form.custo}
+            onChange={(e) => setForm({ ...form, custo: e.target.value })}
+          />
+
+          <Input
+            placeholder="CFOP"
+            value={form.cfop}
+            onChange={(e) => setForm({ ...form, cfop: e.target.value })}
+          />
+
+          <Input
+            placeholder="NCM"
+            value={form.ncm}
+            onChange={(e) => setForm({ ...form, ncm: e.target.value })}
+          />
+
+          <Select
+            value={form.tributacao}
+            onValueChange={(value) =>
+              setForm({ ...form, tributacao: value })
+            }
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Tipo de Tributação" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="Normal">Normal</SelectItem>
+              <SelectItem value="ST">ST</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={form.tipoVenda}
+            onValueChange={(value) =>
+              setForm({ ...form, tipoVenda: value })
+            }
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Tipo de Venda" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="Unidade">Unidade</SelectItem>
+              <SelectItem value="Caixa">Caixa</SelectItem>
+            </SelectContent>
+          </Select>
+
+          {form.tipoVenda === "Caixa" && (
+            <Input
+              type="number"
+              placeholder="Unidades por Caixa"
+              value={form.unidadesCaixa}
+              onChange={(e) =>
+                setForm({ ...form, unidadesCaixa: e.target.value })
+              }
+            />
+          )}
+
+          <Button
+            onClick={adicionarProduto}
+            className="col-span-full bg-[#1E3A8A] text-white hover:opacity-90"
+          >
+            Adicionar Produto
+          </Button>
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-4">
+        {produtos.map((produto, index) => (
+          <Card key={index} className="shadow-md rounded-2xl bg-white">
+            <CardContent className="p-4">
+              <p className="font-bold text-[#1E3A8A]">
+                {produto.nome}
+              </p>
+              <p>
+                CFOP: {produto.cfop} | NCM: {produto.ncm}
+              </p>
+              <p>Tributação: {produto.tributacao}</p>
+              <p>Custo Unitário: R$ {produto.custoUnitario}</p>
+              <p className="text-lg font-semibold text-[#16A34A]">
+                Preço Final ({margem}%): R$ {produto.precoFinal}
+              </p>
+
+              <Button
+                onClick={() => removerProduto(index)}
+                className="mt-2 bg-red-500 text-white"
+              >
+                Remover
+              </Button>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
